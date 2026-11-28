@@ -63,7 +63,7 @@
 ## Projects using Kompute ❤️  🤖
 
 * [GPT4ALL](https://github.com/nomic-ai/gpt4all) ![](https://img.shields.io/github/stars/nomic-ai/gpt4all.svg?style=social) - An ecosystem of open-source on-edge large language models that run locally on your CPU and nearly any GPU.
-* [llama.cpp](https://github.com/ggerganov/llama.cpp) ![](https://img.shields.io/github/stars/ggerganov/llama.cpp.svg?style=social) - Port of Facebook's LLaMA model in C/C++.
+* [llama.cpp](https://github.com/ggerganov/llama.cpp) ![](https://img.shields.io/github/stars/ggerganov/llama.cpp.svg?style=social) - Port of Facebook's LLaMA model in C/C++ (now decomissioned).
 * [tpoisonooo/how-to-optimize-gemm](https://github.com/tpoisonooo/how-to-optimize-gemm) ![](https://img.shields.io/github/stars/tpoisonooo/how-to-optimize-gemm.svg?style=social) - row-major matmul optimization.
 * [vkJAX](https://github.com/alexander-g/vkJAX) ![](https://img.shields.io/github/stars/alexander-g/vkJAX.svg?style=social) - JAX interpreter for Vulkan.
 
@@ -204,7 +204,7 @@ def kompute(shader):
 
     # 4. Run operation synchronously using sequence
     (mgr.sequence()
-        .record(kp.OpTensorSyncDevice(params))
+        .record(kp.OpSyncDevice(params))
         .record(kp.OpAlgoDispatch(algo)) # Binds default push consts provided
         .eval() # evaluates the two recorded ops
         .record(kp.OpAlgoDispatch(algo, push_consts_b)) # Overrides push consts
@@ -212,7 +212,7 @@ def kompute(shader):
 
     # 5. Sync results from the GPU asynchronously
     sq = mgr.sequence()
-    sq.eval_async(kp.OpTensorSyncLocal(params))
+    sq.eval_async(kp.OpSyncLocal(params))
 
     # ... Do other work asynchronously whilst GPU finishes
 
