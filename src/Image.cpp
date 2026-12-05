@@ -525,7 +525,8 @@ Image::allocateMemoryCreateGPUResources()
         this->mStagingMemory = std::make_shared<vk::DeviceMemory>();
         this->allocateBindMemory(this->mStagingImage,
                                  this->mStagingMemory,
-                                 this->getStagingMemoryPropertyFlags());
+                                 this->getStagingMemoryPropertyFlags(),
+                                 this->getStagingPreferredMemoryPropertyFlags());
         this->mFreeStagingMemory = true;
     }
 
@@ -568,7 +569,8 @@ Image::createImage(std::shared_ptr<vk::Image> image,
 void
 Image::allocateBindMemory(std::shared_ptr<vk::Image> image,
                           std::shared_ptr<vk::DeviceMemory> memory,
-                          vk::MemoryPropertyFlags memoryPropertyFlags)
+                          vk::MemoryPropertyFlags memoryPropertyFlags,
+                          vk::MemoryPropertyFlags preferredFlags)
 {
 
     KP_LOG_DEBUG("Kompute Image allocating and binding memory");
@@ -579,15 +581,21 @@ Image::allocateBindMemory(std::shared_ptr<vk::Image> image,
     vk::MemoryRequirements memoryRequirements =
       this->mDevice->getImageMemoryRequirements(*image);
 
+    // First look for a type that also has the preferred flags, then fall back to
+    // the required ones.
     uint32_t memoryTypeIndex = -1;
     bool memoryTypeIndexFound = false;
-    for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; i++) {
-        if (memoryRequirements.memoryTypeBits & (1 << i)) {
-            if (((memoryProperties.memoryTypes[i]).propertyFlags &
-                 memoryPropertyFlags) == memoryPropertyFlags) {
-                memoryTypeIndex = i;
-                memoryTypeIndexFound = true;
-                break;
+    for (const vk::MemoryPropertyFlags wanted :
+         { memoryPropertyFlags | preferredFlags, memoryPropertyFlags }) {
+        for (uint32_t i = 0;
+             !memoryTypeIndexFound && i < memoryProperties.memoryTypeCount;
+             i++) {
+            if (memoryRequirements.memoryTypeBits & (1 << i)) {
+                if (((memoryProperties.memoryTypes[i]).propertyFlags &
+                     wanted) == wanted) {
+                    memoryTypeIndex = i;
+                    memoryTypeIndexFound = true;
+                }
             }
         }
     }

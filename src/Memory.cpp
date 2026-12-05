@@ -246,6 +246,15 @@ Memory::getPrimaryMemoryPropertyFlags()
 }
 
 vk::MemoryPropertyFlags
+Memory::getStagingPreferredMemoryPropertyFlags()
+{
+    // The staging memory is read back by the host. Without HostCached the
+    // drivers typically hand out write-combined memory, where host reads are
+    // one to two orders of magnitude slower than cached ones.
+    return vk::MemoryPropertyFlagBits::eHostCached;
+}
+
+vk::MemoryPropertyFlags
 Memory::getStagingMemoryPropertyFlags()
 {
     switch (this->mMemoryType) {

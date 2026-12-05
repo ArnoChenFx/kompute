@@ -337,6 +337,7 @@ class Memory
     void updateRawData(void* data);
     vk::MemoryPropertyFlags getPrimaryMemoryPropertyFlags();
     vk::MemoryPropertyFlags getStagingMemoryPropertyFlags();
+    vk::MemoryPropertyFlags getStagingPreferredMemoryPropertyFlags();
 
     virtual void recordCopyFrom(const vk::CommandBuffer& commandBuffer,
                                 std::shared_ptr<Tensor> copyFromMemory) = 0;

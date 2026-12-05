@@ -333,7 +333,8 @@ class Image : public Memory
                      vk::ImageTiling imageTiling);
     void allocateBindMemory(std::shared_ptr<vk::Image> image,
                             std::shared_ptr<vk::DeviceMemory> memory,
-                            vk::MemoryPropertyFlags memoryPropertyFlags);
+                            vk::MemoryPropertyFlags memoryPropertyFlags,
+                            vk::MemoryPropertyFlags preferredFlags = {});
     void recordCopyImage(const vk::CommandBuffer& commandBuffer,
                          std::shared_ptr<vk::Image> srcImage,
                          std::shared_ptr<vk::Image> dstImage,
