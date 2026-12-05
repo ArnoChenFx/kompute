@@ -248,10 +248,6 @@ if(KOMPUTE_OPT_BUILD_PYTHON)
     add_compile_definitions(KOMPUTE_BUILD_PYTHON=1)
 endif()
 
-if(KOMPUTE_OPT_DISABLE_VK_DEBUG_LAYERS)
-    add_compile_definitions(KOMPUTE_DISABLE_VK_DEBUG_LAYERS=1)
-endif()
-
 # ####################################################
 # Misc Options
 # ####################################################

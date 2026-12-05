@@ -23,6 +23,12 @@ add_library(kompute Algorithm.cpp
 
 add_library(kompute::kompute ALIAS kompute)
 
+# This macro changes the members of kp::Manager, so every target that includes
+# the headers has to see it too, hence PUBLIC instead of a directory definition
+if(KOMPUTE_OPT_DISABLE_VK_DEBUG_LAYERS)
+    target_compile_definitions(kompute PUBLIC KOMPUTE_DISABLE_VK_DEBUG_LAYERS=1)
+endif()
+
 # Set version for shared libraries.
 set_target_properties(kompute
     PROPERTIES
