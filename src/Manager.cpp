@@ -504,6 +504,23 @@ Manager::createDevice(const std::vector<uint32_t>& familyQueueIndices,
                                           validExtensions.size(),
                                           validExtensions.data());
 
+    // Enabling VK_EXT_scalar_block_layout alone is not enough: shaders that use
+    // the scalar layout (e.g. a tightly packed vec3 array) also need the
+    // scalarBlockLayout feature to be enabled on the device
+    vk::PhysicalDeviceScalarBlockLayoutFeaturesEXT scalarBlockLayoutFeatures;
+    for (const char* ext : validExtensions) {
+        if (std::string(ext) == VK_EXT_SCALAR_BLOCK_LAYOUT_EXTENSION_NAME) {
+            auto supported =
+              physicalDevice
+                .getFeatures2<vk::PhysicalDeviceFeatures2,
+                              vk::PhysicalDeviceScalarBlockLayoutFeaturesEXT>();
+            scalarBlockLayoutFeatures.scalarBlockLayout =
+              supported.get<vk::PhysicalDeviceScalarBlockLayoutFeaturesEXT>()
+                .scalarBlockLayout;
+            deviceCreateInfo.pNext = &scalarBlockLayoutFeatures;
+        }
+    }
+
     this->mDevice = std::make_shared<vk::Device>();
     physicalDevice.createDevice(
       &deviceCreateInfo, nullptr, this->mDevice.get());
