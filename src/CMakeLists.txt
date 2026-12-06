@@ -8,18 +8,34 @@ endif()
 
 cmake_minimum_required(VERSION 3.20)
 
-add_library(kompute Algorithm.cpp
-    Manager.cpp
-    OpAlgoDispatch.cpp
-    OpMemoryBarrier.cpp
-    OpCopy.cpp
-    OpSyncDevice.cpp
-    OpSyncLocal.cpp
-    Sequence.cpp
-    Tensor.cpp
-    Core.cpp
-    Image.cpp
-    Memory.cpp)
+if(KOMPUTE_OPT_WEBGPU)
+    add_library(kompute
+        Core.cpp
+        webgpu/ManagerWebGPU.cpp
+        webgpu/MemoryWebGPU.cpp
+        webgpu/TensorWebGPU.cpp
+        webgpu/ImageWebGPU.cpp
+        webgpu/AlgorithmWebGPU.cpp
+        webgpu/SequenceWebGPU.cpp
+        OpAlgoDispatch.cpp
+        OpMemoryBarrier.cpp
+        OpCopy.cpp
+        OpSyncDevice.cpp
+        OpSyncLocal.cpp)
+else()
+    add_library(kompute Algorithm.cpp
+        Manager.cpp
+        OpAlgoDispatch.cpp
+        OpMemoryBarrier.cpp
+        OpCopy.cpp
+        OpSyncDevice.cpp
+        OpSyncLocal.cpp
+        Sequence.cpp
+        Tensor.cpp
+        Core.cpp
+        Image.cpp
+        Memory.cpp)
+endif()
 
 add_library(kompute::kompute ALIAS kompute)
 
@@ -69,7 +85,16 @@ endif()
 # ####################################################
 # Linking
 # ####################################################
-if(KOMPUTE_OPT_ANDROID_BUILD)
+if(KOMPUTE_OPT_WEBGPU)
+    target_compile_definitions(kompute PUBLIC KOMPUTE_OPT_WEBGPU=1 KOMPUTE_DISABLE_VK_DEBUG_LAYERS=1)
+    if(EMSCRIPTEN)
+        target_compile_options(kompute PUBLIC "--use-port=emdawnwebgpu")
+        target_link_options(kompute PUBLIC "--use-port=emdawnwebgpu")
+        target_link_libraries(kompute PUBLIC kompute_wgsl kp_logger kp_shader)
+    else()
+        target_link_libraries(kompute PUBLIC kp_logger kp_shader)
+    endif()
+elseif(KOMPUTE_OPT_ANDROID_BUILD)
     target_link_libraries(kompute PUBLIC vulkanAndroid
         android
         log
@@ -98,7 +123,7 @@ if(KOMPUTE_OPT_BUILD_PYTHON)
     target_link_libraries(kompute PRIVATE pybind11::headers ${PYTHON_LIBRARIES})
 endif()
 
-if(NOT KOMPUTE_OPT_ANDROID_BUILD AND KOMPUTE_OPT_USE_BUILT_IN_VULKAN_HEADER)
+if(NOT KOMPUTE_OPT_WEBGPU AND NOT KOMPUTE_OPT_ANDROID_BUILD AND KOMPUTE_OPT_USE_BUILT_IN_VULKAN_HEADER)
     target_link_libraries(kompute PUBLIC Vulkan-Headers)
 endif()
 
@@ -121,7 +146,7 @@ if(KOMPUTE_OPT_INSTALL)
         # include dir of kompute, which will fail definitely. Add EXCLUDE_FROM_ALL to avoid this bug.
     endif ()
 
-    if(KOMPUTE_OPT_USE_BUILT_IN_VULKAN_HEADER)
+    if(NOT KOMPUTE_OPT_WEBGPU AND KOMPUTE_OPT_USE_BUILT_IN_VULKAN_HEADER)
         # We can't export Vulkan::Headers because it's alias target, so we unwrap the alias and install it.
         get_target_property(vk_header_target Vulkan::Headers ALIASED_TARGET)
 

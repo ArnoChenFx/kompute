@@ -35,6 +35,19 @@ target_link_libraries(kompute_tests PRIVATE GTest::gtest_main
     kp_logger
     test_shaders
     test_shaders_glsl)
+if(EMSCRIPTEN AND KOMPUTE_OPT_WEBGPU)
+    target_compile_options(kompute_tests PRIVATE "-fwasm-exceptions" "--use-port=emdawnwebgpu")
+    target_link_options(kompute_tests PRIVATE
+        "-fwasm-exceptions"
+        "--use-port=emdawnwebgpu"
+        "-sJSPI"
+        "-sMODULARIZE=1"
+        "-sEXPORT_NAME=createKomputeTests"
+        "-sEXPORTED_RUNTIME_METHODS=callMain"
+        "-sALLOW_MEMORY_GROWTH=1"
+        "-sINITIAL_MEMORY=134217728"
+        "-sSTACK_SIZE=4194304")
+endif()
 add_test(NAME kompute_tests COMMAND kompute_tests)
 
 # Group under the "tests" project folder in IDEs such as Visual Studio.

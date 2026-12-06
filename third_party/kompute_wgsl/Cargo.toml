@@ -1,0 +1,12 @@
+[package]
+name = "kompute_wgsl"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+name = "kompute_wgsl"
+crate-type = ["staticlib"]
+
+[dependencies]
+naga = { version = "31.0.0", features = ["spv-in", "spv-out", "glsl-in", "wgsl-out"] }

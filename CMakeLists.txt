@@ -102,6 +102,17 @@ kompute_option(KOMPUTE_OPT_DISABLE_VK_DEBUG_LAYERS "Explicitly disable debug lay
 kompute_option(KOMPUTE_OPT_DISABLE_VULKAN_VERSION_CHECK "Whether to check if your driver supports the Vulkan Header version you are linking against. This might be useful in case you build shared on a different system than you run later." OFF)
 kompute_option(KOMPUTE_OPT_BUILD_SHADERS "Rebuilds all compute shaders during compilation and does not use the already precompiled versions. Requires glslangValidator to be installed on your system." OFF)
 kompute_option(KOMPUTE_OPT_THREAD_SAFE_COMPUTE_QUEUE "Enable manager-owned mutex protection around sequence queue submissions." OFF)
+if(EMSCRIPTEN)
+    set(_kp_webgpu_default ON)
+else()
+    set(_kp_webgpu_default OFF)
+endif()
+kompute_option(KOMPUTE_OPT_WEBGPU "Build Kompute with WebGPU compute backend instead of Vulkan." ${_kp_webgpu_default})
+
+if(KOMPUTE_OPT_WEBGPU)
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+endif()
 
 # External components
 kompute_option(KOMPUTE_OPT_USE_BUILT_IN_SPDLOG "Use the built-in version of Spdlog. Requires 'KOMPUTE_OPT_USE_SPDLOG' to be set to ON in order to have any effect." ON)
@@ -134,7 +145,44 @@ endif()
 # We don't import Vulkan library if Android build as it is built dynamically
 # Otherwise it is expected that the Vulkan SDK and dependencies are installed
 # Has to happen AFTER using the build-in Vulkan headers to prevent multiple targets with the name Vulkan::Headers
-if(KOMPUTE_OPT_ANDROID_BUILD)
+if(KOMPUTE_OPT_WEBGPU)
+    add_compile_definitions(KOMPUTE_OPT_WEBGPU=1 KOMPUTE_DISABLE_VK_DEBUG_LAYERS=1)
+    if(EMSCRIPTEN)
+        find_program(KP_CARGO_EXECUTABLE cargo REQUIRED)
+        set(_kp_is_mt OFF)
+        if(CMAKE_CXX_FLAGS MATCHES "-pthread" OR nous_wasm_pthreads)
+            set(_kp_is_mt ON)
+        endif()
+        set(_kp_wgsl_manifest "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/Cargo.toml")
+        if(_kp_is_mt)
+            set(_kp_wgsl_lib "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/target-mt/wasm32-unknown-emscripten/release/libkompute_wgsl.a")
+            add_custom_command(
+                OUTPUT "${_kp_wgsl_lib}"
+                COMMAND ${CMAKE_COMMAND} -E env "RUSTFLAGS=-C target-feature=+atomics,+bulk-memory,+mutable-globals"
+                    "${KP_CARGO_EXECUTABLE}" +nightly build --manifest-path "${_kp_wgsl_manifest}" --release
+                    --target wasm32-unknown-emscripten --target-dir "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/target-mt"
+                    -Z build-std=std,panic_abort
+                DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/src/lib.rs" "${_kp_wgsl_manifest}"
+                COMMENT "Building kompute_wgsl (wasm32-unknown-emscripten +atomics)"
+                VERBATIM)
+        else()
+            set(_kp_wgsl_lib "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/target/wasm32-unknown-emscripten/release/libkompute_wgsl.a")
+            add_custom_command(
+                OUTPUT "${_kp_wgsl_lib}"
+                COMMAND "${KP_CARGO_EXECUTABLE}" build --manifest-path "${_kp_wgsl_manifest}" --release
+                    --target wasm32-unknown-emscripten
+                DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/src/lib.rs" "${_kp_wgsl_manifest}"
+                COMMENT "Building kompute_wgsl (wasm32-unknown-emscripten)"
+                VERBATIM)
+        endif()
+        if(NOT TARGET kompute_wgsl)
+            add_custom_target(kompute_wgsl_build DEPENDS "${_kp_wgsl_lib}")
+            add_library(kompute_wgsl STATIC IMPORTED GLOBAL)
+            set_target_properties(kompute_wgsl PROPERTIES IMPORTED_LOCATION "${_kp_wgsl_lib}")
+            add_dependencies(kompute_wgsl kompute_wgsl_build)
+        endif()
+    endif()
+elseif(KOMPUTE_OPT_ANDROID_BUILD)
     add_library(vulkanAndroid INTERFACE)
     if(NOT DEFINED VULKAN_INCLUDE_DIR)
         message(FATAL_ERROR "VULKAN_INCLUDE_DIR is not set. Please set it to the Vulkan SDK include directory.")
@@ -240,7 +288,44 @@ endif()
 # ####################################################
 # Preprocessor Macros
 # ####################################################
-if(KOMPUTE_OPT_ANDROID_BUILD)
+if(KOMPUTE_OPT_WEBGPU)
+    add_compile_definitions(KOMPUTE_OPT_WEBGPU=1 KOMPUTE_DISABLE_VK_DEBUG_LAYERS=1)
+    if(EMSCRIPTEN)
+        find_program(KP_CARGO_EXECUTABLE cargo REQUIRED)
+        set(_kp_is_mt OFF)
+        if(CMAKE_CXX_FLAGS MATCHES "-pthread" OR nous_wasm_pthreads)
+            set(_kp_is_mt ON)
+        endif()
+        set(_kp_wgsl_manifest "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/Cargo.toml")
+        if(_kp_is_mt)
+            set(_kp_wgsl_lib "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/target-mt/wasm32-unknown-emscripten/release/libkompute_wgsl.a")
+            add_custom_command(
+                OUTPUT "${_kp_wgsl_lib}"
+                COMMAND ${CMAKE_COMMAND} -E env "RUSTFLAGS=-C target-feature=+atomics,+bulk-memory,+mutable-globals"
+                    "${KP_CARGO_EXECUTABLE}" +nightly build --manifest-path "${_kp_wgsl_manifest}" --release
+                    --target wasm32-unknown-emscripten --target-dir "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/target-mt"
+                    -Z build-std=std,panic_abort
+                DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/src/lib.rs" "${_kp_wgsl_manifest}"
+                COMMENT "Building kompute_wgsl (wasm32-unknown-emscripten +atomics)"
+                VERBATIM)
+        else()
+            set(_kp_wgsl_lib "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/target/wasm32-unknown-emscripten/release/libkompute_wgsl.a")
+            add_custom_command(
+                OUTPUT "${_kp_wgsl_lib}"
+                COMMAND "${KP_CARGO_EXECUTABLE}" build --manifest-path "${_kp_wgsl_manifest}" --release
+                    --target wasm32-unknown-emscripten
+                DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/kompute_wgsl/src/lib.rs" "${_kp_wgsl_manifest}"
+                COMMENT "Building kompute_wgsl (wasm32-unknown-emscripten)"
+                VERBATIM)
+        endif()
+        if(NOT TARGET kompute_wgsl)
+            add_custom_target(kompute_wgsl_build DEPENDS "${_kp_wgsl_lib}")
+            add_library(kompute_wgsl STATIC IMPORTED GLOBAL)
+            set_target_properties(kompute_wgsl PROPERTIES IMPORTED_LOCATION "${_kp_wgsl_lib}")
+            add_dependencies(kompute_wgsl kompute_wgsl_build)
+        endif()
+    endif()
+elseif(KOMPUTE_OPT_ANDROID_BUILD)
     add_compile_definitions(VK_USE_PLATFORM_ANDROID_KHR=1)
 endif()
 
@@ -259,7 +344,7 @@ endif()
 
 if(MSVC)
     # MSVC is true when the compiler is msvc(cl) or clang-cl, both receive msvc-like commandline flags
-else()
+elseif(NOT KOMPUTE_OPT_WEBGPU)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic -Werror")
 endif()
 

@@ -240,6 +240,20 @@ class Algorithm
               totalSize,
               previousTotalSize));
         }
+#ifdef KOMPUTE_OPT_WEBGPU
+        uint32_t alignedSize = ((totalSize + 3u) & ~3u);
+        if (this->mPushConstantsData) {
+            free(this->mPushConstantsData);
+        }
+
+        this->mPushConstantsData = malloc(alignedSize);
+        memcpy(this->mPushConstantsData, data, totalSize);
+        if (alignedSize > totalSize) {
+            memset(static_cast<uint8_t*>(this->mPushConstantsData) + totalSize, 0, alignedSize - totalSize);
+        }
+        this->mPushConstantsDataTypeMemorySize = memorySize;
+        this->mPushConstantsSize = size;
+#else
         if (this->mPushConstantsData) {
             free(this->mPushConstantsData);
         }
@@ -248,6 +262,7 @@ class Algorithm
         memcpy(this->mPushConstantsData, data, totalSize);
         this->mPushConstantsDataTypeMemorySize = memorySize;
         this->mPushConstantsSize = size;
+#endif
     }
 
     /**

@@ -183,7 +183,12 @@ tmp/
 
 # CMake
 build/
+build-*/
 release/
+
+# WebGPU / Rust shader translator
+third_party/kompute_wgsl/target/
+third_party/kompute_wgsl/target-mt/
 
 # Kompute #
 ###################
