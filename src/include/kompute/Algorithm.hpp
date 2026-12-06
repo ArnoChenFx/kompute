@@ -45,7 +45,7 @@ class Algorithm
               const std::vector<uint32_t>& spirv = {},
               const Workgroup& workgroup = {},
               const std::vector<S>& specializationConstants = {},
-              const std::vector<P>& pushConstants = {}) noexcept
+              const std::vector<P>& pushConstants = {})
     {
         KP_LOG_DEBUG("Kompute Algorithm Constructor with device");
 
