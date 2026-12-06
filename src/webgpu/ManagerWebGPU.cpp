@@ -248,6 +248,18 @@ Manager::createDevice(const std::vector<uint32_t>& /*familyQueueIndices*/,
     this->mDevice->device = wgpu::Device::Acquire(rawDevice);
     this->mDevice->queue = this->mDevice->device.GetQueue();
 
+    wgpu::Limits devLimits{};
+    if (this->mDevice->device.GetLimits(&devLimits) == wgpu::Status::Success) {
+        this->mPhysicalDevice->properties.limits.maxComputeWorkGroupSize[0] =
+          devLimits.maxComputeWorkgroupSizeX;
+        this->mPhysicalDevice->properties.limits.maxComputeWorkGroupSize[1] =
+          devLimits.maxComputeWorkgroupSizeY;
+        this->mPhysicalDevice->properties.limits.maxComputeWorkGroupSize[2] =
+          devLimits.maxComputeWorkgroupSizeZ;
+        this->mPhysicalDevice->properties.limits.maxComputeWorkGroupInvocations =
+          devLimits.maxComputeInvocationsPerWorkgroup;
+    }
+
     this->mComputeQueueFamilyIndices.push_back(0);
     auto queue = std::make_shared<vk::Queue>();
     queue->queue = this->mDevice->queue;

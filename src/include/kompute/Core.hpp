@@ -75,6 +75,13 @@ struct PhysicalDeviceMemoryProperties
     MemoryHeap memoryHeaps[16]{};
 };
 
+struct PhysicalDeviceLimits
+{
+    uint32_t maxComputeWorkGroupCount[3] = { 65535, 65535, 65535 };
+    uint32_t maxComputeWorkGroupInvocations = 256;
+    uint32_t maxComputeWorkGroupSize[3] = { 256, 256, 64 };
+};
+
 struct PhysicalDeviceProperties
 {
     PhysicalDeviceType deviceType = PhysicalDeviceType::eDiscreteGpu;
@@ -83,6 +90,7 @@ struct PhysicalDeviceProperties
     uint32_t driverVersion = 0;
     uint32_t vendorID = 0;
     uint32_t deviceID = 0;
+    PhysicalDeviceLimits limits{};
 };
 
 enum class AccessFlagBits : uint32_t
